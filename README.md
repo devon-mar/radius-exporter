@@ -12,6 +12,8 @@ Usage of ./radius-exporter:
         The log level. (default "info")
   -version
         Show the version
+  -web.exporter-telemetry-path string
+        Path under which to expose metrics about the exporter itself (disabled if empty)
   -web.listen-address string
         Address on which to expose metrics and web interface. (default ":9881")
   -web.telemetry-path string
@@ -34,8 +36,20 @@ curl 'http://localhost:9881/metrics?target=192.0.2.10:1812&module=module_name'
 The exporter returns `400 Bad Request` if `target` or `module` is missing, or if
 the module is not defined in the configuration.
 
-The response contains only the probe results. The exporter does not expose
-metrics about itself (Go runtime, process, or exporter metrics) on any path.
+The response contains only the probe results.
+
+## Exporter metrics
+
+Metrics about the exporter itself are served on a separate path, which is
+disabled by default. Enable it with `-web.exporter-telemetry-path`, for example
+`-web.exporter-telemetry-path=/internal/metrics`. It exposes:
+
+- the standard Go runtime (`go_*`) and process (`process_*`) metrics
+- `radius_exporter_build_info{version,revision}`
+- `radius_exporter_probes_total{module,result}`: probes run, by result (`success` or `failure`)
+- `radius_exporter_probe_duration_seconds{module}`: histogram of probe durations, including failed probes
+- `radius_exporter_invalid_requests_total{reason}`: probe requests rejected with
+  `400 Bad Request` (`no_target`, `no_module`, `unknown_module`)
 
 ## Configuration
 
