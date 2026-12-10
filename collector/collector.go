@@ -155,7 +155,7 @@ func (c Collector) probe() error {
 	if err != nil {
 		return err
 	}
-	c.responseCode.Set((float64)(response.Code))
+	c.responseCode.Set(float64(response.Code))
 	c.duration.Set(time.Since(begin).Seconds())
 	return nil
 }
