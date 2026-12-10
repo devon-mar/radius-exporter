@@ -29,6 +29,9 @@ type Collector struct {
 	duration     prometheus.Gauge
 	responseCode prometheus.Gauge
 	success      prometheus.Gauge
+	// Observe, if set, is called after each probe with its error (nil on
+	// success) and duration.
+	Observe func(err error, duration time.Duration)
 }
 
 func NewCollector(target *string, module *config.Module) Collector {
@@ -62,7 +65,11 @@ func (c Collector) Describe(ch chan<- *prometheus.Desc) {
 
 // Collect implements prometheus.Collector
 func (c Collector) Collect(ch chan<- prometheus.Metric) {
+	begin := time.Now()
 	err := c.probe()
+	if c.Observe != nil {
+		c.Observe(err, time.Since(begin))
+	}
 	if err != nil {
 		slog.Error("Probe failure. Error sending radius request.", "err", err, "target", *c.Target)
 		c.success.Set(0)
