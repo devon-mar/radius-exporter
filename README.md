@@ -37,6 +37,11 @@ the module is not defined in the configuration.
 The response contains only the probe results. The exporter does not expose
 metrics about itself (Go runtime, process, or exporter metrics) on any path.
 
+## Health check
+
+`/-/healthy` returns `200 OK` while the exporter is running and can be used as a
+liveness probe.
+
 ## Configuration
 
 ```yaml

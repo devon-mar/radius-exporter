@@ -57,6 +57,10 @@ func metricsHandler(w http.ResponseWriter, r *http.Request) {
 	handler.ServeHTTP(w, r)
 }
 
+func healthyHandler(w http.ResponseWriter, r *http.Request) {
+	w.Write([]byte("Healthy"))
+}
+
 func configureLog() {
 	var slogLevel slog.Level
 
@@ -88,6 +92,7 @@ func main() {
 	exporterConfig = c
 
 	http.Handle(*metricsPath, http.HandlerFunc(metricsHandler))
+	http.HandleFunc("/-/healthy", healthyHandler)
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`<html>
 				<head><title>RADIUS Exporter</title></head>
