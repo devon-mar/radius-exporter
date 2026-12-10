@@ -46,7 +46,9 @@ disabled by default. Enable it with `-web.exporter-telemetry-path`, for example
 
 - the standard Go runtime (`go_*`) and process (`process_*`) metrics
 - `radius_exporter_build_info{version,revision}`
-- `radius_exporter_probes_total{module,result}`: probes run, by result (`success` or `failure`)
+- `radius_exporter_probes_total{module,result}`: probes run, by result: `success`,
+  `timeout` (no answer), `refused` (ICMP port unreachable) or `error` (anything
+  else, e.g. an unreadable secret file)
 - `radius_exporter_probe_duration_seconds{module}`: histogram of probe durations, including failed probes
 - `radius_exporter_invalid_requests_total{reason}`: probe requests rejected with
   `400 Bad Request` (`no_target`, `no_module`, `unknown_module`)

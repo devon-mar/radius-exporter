@@ -1,9 +1,14 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"syscall"
 	"testing"
 
 	"github.com/devon-mar/radius-exporter/config"
@@ -78,7 +83,8 @@ func TestOpsMetrics(t *testing.T) {
 		t.Fatalf("failed probe: got status %d", code)
 	}
 
-	for _, result := range []string{"success", "failure"} {
+	// On Linux a probe to a closed local UDP port fails with ECONNREFUSED.
+	for _, result := range []string{"success", "refused"} {
 		if v := testutil.ToFloat64(probesTotal.WithLabelValues("test", result)); v != 1 {
 			t.Errorf("probes_total{result=%q} = %v, want 1", result, v)
 		}
@@ -104,6 +110,23 @@ func TestOpsMetrics(t *testing.T) {
 	} {
 		if !names[want] {
 			t.Errorf("ops registry is missing %s", want)
+		}
+	}
+}
+
+func TestProbeResult(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		want string
+	}{
+		{nil, "success"},
+		{context.DeadlineExceeded, "timeout"},
+		{fmt.Errorf("exchange: %w", context.DeadlineExceeded), "timeout"},
+		{&net.OpError{Op: "read", Net: "udp", Err: os.NewSyscallError("read", syscall.ECONNREFUSED)}, "refused"},
+		{errors.New("could not read secret file"), "error"},
+	} {
+		if got := probeResult(tc.err); got != tc.want {
+			t.Errorf("probeResult(%v) = %q, want %q", tc.err, got, tc.want)
 		}
 	}
 }
